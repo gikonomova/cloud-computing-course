@@ -1,0 +1,25 @@
+$schema: https://azuremlschemas.azureedge.net/latest/autoMLJob.schema.json
+type: automl
+experiment_name: p4_gdp_nowcast
+compute: azureml:cpu-econ
+task: regression
+primary_metric: normalized_root_mean_squared_error
+target_column_name: gdp_growth
+training_data:
+  path: ./train
+  type: mltable
+test_data:
+  path: ./test
+  type: mltable
+n_cross_validations: 5
+featurization:
+  mode: auto
+limits:
+  timeout_minutes: 30
+  trial_timeout_minutes: 10
+  max_trials: 10
+  max_concurrent_trials: 1
+  enable_early_termination: true
+training:
+  enable_stack_ensemble: false
+  blocked_training_algorithms: []

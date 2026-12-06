@@ -1,0 +1,15 @@
+# secrets — never commit keys or passwords
+.env
+*.env
+*.key
+*secret*
+
+# model outputs are produced by each team
+projects/*/output/
+
+# Python and OS
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store

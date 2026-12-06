@@ -1,0 +1,26 @@
+$schema: https://azuremlschemas.azureedge.net/latest/autoMLForecastingJob.schema.json
+type: automl
+experiment_name: p3_tourism
+compute: azureml:cpu-econ
+task: forecasting
+primary_metric: normalized_root_mean_squared_error
+target_column_name: nights
+training_data:
+  path: ./train
+  type: mltable
+test_data:
+  path: ./test
+  type: mltable
+n_cross_validations: 3
+forecasting:
+  time_column_name: month
+  forecast_horizon: 12
+  frequency: MS
+limits:
+  timeout_minutes: 30
+  trial_timeout_minutes: 10
+  max_trials: 8
+  max_concurrent_trials: 1
+  enable_early_termination: true
+training:
+  enable_stack_ensemble: false
