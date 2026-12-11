@@ -74,6 +74,38 @@ s.pivot(index="TIME_PERIOD", columns="geo", values="v").plot(title="HICP, annual
 ```
 Codes: `NRG` energy, `CP07` transport, `CP112` accommodation services. The value for 2026-11 has the flag `e` (estimate), so it is not used.
 
+## Stretch tasks (if you finish early)
+```sql
+-- S1: a view for the business (views are allowed on the SQL endpoint, writes are not) → 347 rows, 1997-12 … 2026-10
+CREATE VIEW dbo.v_bg_rate AS
+SELECT TIME_PERIOD, CAST(OBS_VALUE AS FLOAT) AS rate
+FROM dbo.hicp
+WHERE geo = 'BG' AND coicop18 = 'TOTAL' AND unit = 'RCH_A' AND TIME_PERIOD <= '2026-10';
+SELECT COUNT(*), MIN(TIME_PERIOD), MAX(TIME_PERIOD) FROM dbo.v_bg_rate;
+```
+```python
+# S2: your gold table in the notebook → 21,691 rows (RCH_A only, estimates flagged "e" removed)
+gold = spark.sql("""
+  SELECT geo, coicop18, TIME_PERIOD, CAST(OBS_VALUE AS DOUBLE) AS rate
+  FROM hicp
+  WHERE unit = 'RCH_A' AND COALESCE(OBS_FLAG, '') <> 'e'
+""")
+gold.write.mode("overwrite").format("delta").saveAsTable("hicp_rate_gold")
+print(gold.count())
+```
+```sql
+-- S3: did the euro raise restaurant prices? Average Jan–Oct, CP111, RCH_A
+--     → HR 2022 12.24 · 2023 16.02 · 2024 10.30 ; BG 2025 11.17 · 2026 10.20
+SELECT geo, LEFT(TIME_PERIOD, 4) AS yr, ROUND(AVG(CAST(OBS_VALUE AS FLOAT)), 2) AS avg_rate
+FROM dbo.hicp
+WHERE coicop18 = 'CP111' AND unit = 'RCH_A' AND RIGHT(TIME_PERIOD, 2) BETWEEN '01' AND '10'
+  AND ((geo = 'HR' AND LEFT(TIME_PERIOD, 4) IN ('2022', '2023', '2024'))
+    OR (geo = 'BG' AND LEFT(TIME_PERIOD, 4) IN ('2025', '2026')))
+GROUP BY geo, LEFT(TIME_PERIOD, 4)
+ORDER BY geo, yr;
+```
+Croatia joined the euro on 01.01.2023, Bulgaria on 01.01.2026. Write two sentences: what the numbers suggest, and why they do not prove causality.
+
 ## If something doesn't work
 - **The table isn't visible in SQL:** in the explorer, … → **Refresh**.
 - **`OBS_VALUE` is text:** the queries already use `CAST`.
